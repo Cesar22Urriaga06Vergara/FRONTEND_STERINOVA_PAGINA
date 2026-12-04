@@ -1,0 +1,2 @@
+import Link from 'next/link';
+export default function NotFound(){return <section className="contenedor pagina"><div className="encabezado encabezado-marca"><h1>Página no encontrada</h1><p>Consulta el servicio o producto desde la navegación principal.</p></div><div className="acciones"><Link className="boton" href="/servicios">Ver servicios</Link><Link className="boton secundario" href="/catalogo">Ver catálogo</Link></div></section>;}
