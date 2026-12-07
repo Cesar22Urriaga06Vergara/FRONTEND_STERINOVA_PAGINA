@@ -95,21 +95,33 @@ export function Formulario({ origen = 'configurador', servicioInicial = '' }: {
     setResultado({});
 
     try {
-      const body = new URLSearchParams();
-      for (const [k, v] of formData.entries()) {
-        if (typeof v === 'string') body.append(k, v);
-      }
-
-      const r = await fetch('/__forms.html', {
+      const r = await fetch('/api/solicitudes', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...datos, origen }),
       });
 
       if (r.ok) {
         setResultado({ estado: 'enviada' });
+      } else if (r.status === 503) {
+        // Respaldo automático a Netlify Forms mientras se configura RESEND_API_KEY
+        const body = new URLSearchParams();
+        for (const [k, v] of formData.entries()) {
+          if (typeof v === 'string') body.append(k, v);
+        }
+        const fallback = await fetch('/__forms.html', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: body.toString(),
+        });
+        if (fallback.ok) {
+          setResultado({ estado: 'enviada' });
+        } else {
+          setResultado({ message: 'No pudimos enviar tu solicitud. Intenta de nuevo o usa el correo de contacto.' });
+        }
       } else {
-        setResultado({ message: 'No pudimos enviar tu solicitud. Intenta de nuevo o usa el correo de contacto.' });
+        const data = (await r.json().catch(() => ({}))) as Result;
+        setResultado(data.message || data.errors ? data : { message: 'No pudimos enviar tu solicitud. Intenta de nuevo o usa el correo de contacto.' });
       }
     } catch {
       setResultado({ message: 'No pudimos conectar. Intenta de nuevo o usa el correo de contacto.' });
