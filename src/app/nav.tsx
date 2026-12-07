@@ -52,7 +52,21 @@ export default function Nav() {
         aria-expanded={menuAbierto} aria-controls="navegacion"
         onClick={() => setMenu(!menuAbierto)}
       >
-        Menú
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+          {menuAbierto ? (
+            <>
+              <path d="M6 6l12 12" />
+              <path d="M18 6l-12 12" />
+            </>
+          ) : (
+            <>
+              <path d="M4 7h16" />
+              <path d="M4 12h16" />
+              <path d="M4 17h16" />
+            </>
+          )}
+        </svg>
+        <span>{menuAbierto ? 'Cerrar' : 'Menú'}</span>
       </button>
       <nav id="navegacion" aria-label="Navegación principal" className={menuAbierto ? 'nav abierto' : 'nav'}>
         {links}
