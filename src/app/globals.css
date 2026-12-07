@@ -37,7 +37,8 @@ p{margin:0 0 15px;color:var(--muted)}
 .boton:hover{background:#004448}
 .boton.secundario{background:white;color:var(--teal)}
 .boton.secundario:hover{background:#e5f0ed}
-.boton:disabled{opacity:.65;cursor:wait}
+.boton:disabled{opacity:.65;cursor:default}
+.boton[aria-busy="true"]{cursor:wait}
 .texto-link,.migas a,.formulario a{text-decoration:underline;text-underline-offset:3px;color:var(--teal);font-weight:700}
 .seccion{padding-block:28px 52px}
 .rejilla{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}

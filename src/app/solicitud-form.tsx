@@ -197,7 +197,7 @@ export function Formulario({ origen = 'configurador', servicioInicial = '' }: {
 
       <label className="campo">{configurador ? 'Información adicional (opcional)' : '¿En qué podemos ayudarte?'}<textarea name="mensaje" rows={4} maxLength={2500} required={!configurador} {...relacion('mensaje')}/>{errorCampo('mensaje')}</label>
       <p className="aviso">Usaremos tus datos para responder tu solicitud. Consulta la <Link href="/privacidad#datos-del-formulario">información sobre tratamiento de datos</Link>.</p>
-      <div className="acciones"><button className="boton" type="submit" disabled={enviando || !!resultado.estado}>{enviando ? 'Enviando…' : 'Solicitar asesoría'}</button></div>
+      <div className="acciones"><button className="boton" type="submit" aria-busy={enviando || undefined} disabled={enviando || !!resultado.estado}>{enviando ? 'Enviando…' : resultado.estado === 'enviada' ? 'Solicitud enviada ✓' : 'Solicitar asesoría'}</button></div>
 
       <div ref={estadoRef} tabIndex={-1} aria-live="polite">
         {resultado.estado === 'enviada' && <p className="form-exito">Solicitud enviada correctamente. Nuestro equipo te responderá pronto.</p>}
