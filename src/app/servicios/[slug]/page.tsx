@@ -192,7 +192,7 @@ export default async function Servicio({params}: Props) {
       </div>
     </div>
     {eto && <div className="bloque-asesoria">
-      <div><h2>Cuéntanos qué necesita tu operación</h2><p>{s.preparar}</p></div>
+      <div><h2>¿Prefieres escribirnos por formulario?</h2><p>Comparte los detalles de tu carga o proyecto y te responderá el equipo comercial.</p></div>
       <Link className="boton" href={contacto}>Enviar consulta</Link>
     </div>}
   </section>;

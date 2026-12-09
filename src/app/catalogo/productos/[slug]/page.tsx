@@ -1,11 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { apiGet, type Categoria, type Producto } from '../../../api';
-import { enlaceWhatsApp, guiaFamilias, sitio } from '../../../contenido';
-import { meta } from '../../../meta';
-import { Encabezado, ErrorCatalogo, Foto } from '../../../ui';
+import { apiGet, type Categoria, type Producto, type Resultados } from '../../../api';
+import { guiaFamilias, sitio } from '../../../contenido';
 import { anchosFoto } from '../../../fotos';
+import { meta } from '../../../meta';
+import { ErrorCatalogo, Foto } from '../../../ui';
+import { obtenerGaleriaProducto } from '../../galerias';
 import { CotizarMedida } from './cotizar-medida';
+import { GaleriaProducto } from './galeria-producto';
 
 // Presentaciones de consulta tomadas del formato comercial de Insumos.
 const medidasPgm = ['5', '7,5', '10', '12', '15', '20', '25', '30', '35', '40', '50']
@@ -78,73 +80,133 @@ const fichasDetalladas: Record<string, {
   },
 };
 
-type Props={params:Promise<{slug:string}>};
-async function consultar(params:Props['params']){
-  const {slug}=await params;
-  const r=await apiGet<Producto>('/productos/'+encodeURIComponent(slug));
-  if(r.status===404) notFound();
+type Props = { params: Promise<{ slug: string }> };
+
+async function consultar(params: Props['params']) {
+  const { slug } = await params;
+  const r = await apiGet<Producto>('/productos/' + encodeURIComponent(slug));
+  if (r.status === 404) notFound();
   return r.data;
 }
 
-export async function generateMetadata({params}:Props){
-  const p=await consultar(params);
-  return p ? meta(p.nombre,'Ficha y solicitud de cotización de '+p.nombre+'.','/catalogo/productos/'+p.slug,p.imagen??undefined) : {title:'Ficha no disponible'};
+export async function generateMetadata({ params }: Props) {
+  const p = await consultar(params);
+  return p
+    ? meta(p.nombre, 'Ficha y solicitud de cotización de ' + p.nombre + '.', '/catalogo/productos/' + p.slug, p.imagen ?? undefined)
+    : { title: 'Ficha no disponible' };
 }
 
-export default async function Ficha({params}:Props) {
-  const [p, categorias]=await Promise.all([consultar(params),apiGet<Categoria[]>('/categorias')]);
-  if(!p) return <section className="contenedor pagina"><ErrorCatalogo/></section>;
-  const familia=categorias.data?.find(x=>x.slug===p.categoria);
+export default async function Ficha({ params }: Props) {
+  const [p, categorias, listado] = await Promise.all([
+    consultar(params),
+    apiGet<Categoria[]>('/categorias'),
+    apiGet<Resultados>('/productos?limite=50'),
+  ]);
+  if (!p) return <section className="contenedor pagina"><ErrorCatalogo /></section>;
+
+  const familia = categorias.data?.find(x => x.slug === p.categoria);
   const guia = guiaFamilias[p.categoria];
-  const ficha=sitio+'/catalogo/productos/'+p.slug;
-  const mensaje='Hola, quiero cotizar '+p.nombre+(p.referencia?' (referencia '+p.referencia+')':'')+'. Ficha: '+ficha;
+  const fichaUrl = sitio + '/catalogo/productos/' + p.slug;
   const piloto = fichasDetalladas[p.slug];
-  if (piloto) {
-    const opciones = piloto.medidas?.map(medida => ({
-      medida,
-      enlace: enlaceWhatsApp('Hola, quiero cotizar ' + piloto.titulo + ' (' + medida + '). Ficha: ' + ficha),
-    }));
-    return <section className="contenedor pagina ficha-catalogo">
-      <p className="migas"><Link href="/catalogo">Catálogo</Link>{familia && <> / <Link href={'/catalogo/categorias/' + familia.slug}>{familia.nombre}</Link></>}</p>
-      <div className={p.imagen ? 'ficha-piloto ficha-piloto-con-foto' : 'ficha-piloto'}>
-        <div className="ficha-piloto-titulo">
-          <h1>{piloto.titulo}</h1>
-          {p.referencia && <p className="ficha-piloto-referencia">{piloto.etiquetaReferencia ?? 'Referencia'} <strong>{p.referencia}</strong></p>}
-        </div>
-        {p.imagen && <Foto src={p.imagen} alt={p.nombre} sizes={anchosFoto.fichaCatalogo}
-          className="ficha-piloto-foto" priority/>}
-        <div className="ficha-piloto-detalle">
-          <p>{piloto.descripcion}</p>
-          {piloto.datos.length > 0 && <dl className="ficha-piloto-datos">
-            {piloto.datos.map(({ etiqueta, valor }) => <div key={etiqueta}>
-              <dt>{etiqueta}</dt><dd>{valor}</dd>
-            </div>)}
-          </dl>}
-          {opciones ? <CotizarMedida opciones={opciones} etiqueta={piloto.etiquetaMedida}/> : <a className="boton" href={enlaceWhatsApp(mensaje)}>Cotizar por WhatsApp</a>}
-          <p className="ficha-piloto-nota">Confirma disponibilidad y condiciones al cotizar.</p>
-        </div>
-      </div>
-      {familia && <Link className="texto-link" href={'/catalogo/categorias/' + familia.slug}>Ver más productos de esta familia →</Link>}
-    </section>;
-  }
-  return <section className="contenedor pagina ficha-catalogo">
-    <p className="migas"><Link href="/catalogo">Catálogo</Link>{familia && <> / <Link href={'/catalogo/categorias/'+familia.slug}>{familia.nombre}</Link></>}</p>
-    <Encabezado titulo={p.nombre} texto={familia?.nombre??'Dispositivo para esterilización'}>
-      {guia && <p className="ficha-aplicacion"><strong>Aplicación de la familia.</strong> {guia.uso}</p>}
-      <div className="acciones ficha-cotizacion">
-        {p.referencia && <p className="catalogo-referencia ficha-referencia">Referencia <strong>{p.referencia}</strong></p>}
-        <a className="boton" href={enlaceWhatsApp(mensaje)}>Cotizar por WhatsApp</a>
-      </div>
-    </Encabezado>
-    <div className={p.imagen ? 'detalle producto ficha-cuerpo' : 'ficha-cuerpo'}>
-      {p.imagen && <Foto src={p.imagen} alt={p.nombre} sizes={anchosFoto.fichaCatalogo}/>}
-      <div className="panel">
-        <h2>Qué confirmar al cotizar</h2>
-        {guia && <p>{guia.consulta}</p>}
-        <p>Consulta las presentaciones disponibles y solicita la ficha técnica de esta referencia al equipo comercial.</p>
-      </div>
-    </div>
-    {familia && <Link className="texto-link" href={'/catalogo/categorias/'+familia.slug}>Ver más productos de esta familia →</Link>}
-  </section>;
-}
+  const imagenes = obtenerGaleriaProducto(p.slug, p.nombre, p.imagen);
+  const relacionados = (listado.data?.items ?? [])
+    .filter(item => item.categoria === p.categoria && item.slug !== p.slug)
+    .slice(0, 4);
 
+  const titulo = piloto?.titulo ?? p.nombre;
+  const descripcion = piloto?.descripcion ?? guia?.uso ?? 'Dispositivo o insumo para procesos de esterilización.';
+
+  return (
+    <section className="contenedor pagina ficha-catalogo">
+      <p className="migas">
+        <Link href="/catalogo">Catálogo</Link>
+        {familia && (
+          <>
+            {' / '}
+            <Link href={'/catalogo/categorias/' + familia.slug}>{familia.nombre}</Link>
+          </>
+        )}
+      </p>
+
+      <div className={imagenes.length > 0 ? 'ficha-piloto ficha-piloto-con-foto' : 'ficha-piloto'}>
+        <div className="ficha-piloto-titulo">
+          {familia && (
+            <p className="ficha-categoria-etiqueta">
+              <Link href={'/catalogo/categorias/' + familia.slug}>{familia.nombre}</Link>
+            </p>
+          )}
+          <h1>{titulo}</h1>
+          {p.referencia && (
+            <p className="ficha-piloto-referencia">
+              {piloto?.etiquetaReferencia ?? 'Referencia'} <strong>{p.referencia}</strong>
+            </p>
+          )}
+        </div>
+
+        {imagenes.length > 0 && (
+          <div className="ficha-piloto-foto-col">
+            <GaleriaProducto imagenes={imagenes} nombre={titulo} />
+          </div>
+        )}
+
+        <div className="ficha-piloto-detalle">
+          <p>{descripcion}</p>
+          {!piloto && guia?.consulta && (
+            <p className="ficha-consulta-guia">{guia.consulta}</p>
+          )}
+          {piloto && piloto.datos.length > 0 && (
+            <dl className="ficha-piloto-datos">
+              {piloto.datos.map(({ etiqueta, valor }) => (
+                <div key={etiqueta}>
+                  <dt>{etiqueta}</dt>
+                  <dd>{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <CotizarMedida
+            producto={titulo}
+            referencia={p.referencia}
+            fichaUrl={fichaUrl}
+            medidas={piloto?.medidas}
+            etiqueta={piloto?.etiquetaMedida}
+          />
+          <p className="ficha-piloto-nota">
+            Confirma disponibilidad, presentaciones y condiciones al cotizar con el equipo comercial.
+          </p>
+        </div>
+      </div>
+
+      {relacionados.length > 0 && (
+        <section className="ficha-relacionados" aria-labelledby="titulo-relacionados">
+          <div className="ficha-relacionados-cabecera">
+            <h2 id="titulo-relacionados">Productos relacionados</h2>
+            {familia && (
+              <Link className="texto-link" href={'/catalogo/categorias/' + familia.slug}>
+                Ver toda la familia →
+              </Link>
+            )}
+          </div>
+          <div className="rejilla rejilla-relacionados">
+            {relacionados.map(rel => (
+              <Link className="tarjeta producto" href={'/catalogo/productos/' + rel.slug} key={rel.slug}>
+                {rel.imagen && <Foto src={rel.imagen} alt="" sizes={anchosFoto.tarjetaCatalogo} />}
+                <div className="contenido-tarjeta">
+                  <h3 className="nombre-producto">{rel.nombre}</h3>
+                  {rel.referencia && (
+                    <p className="catalogo-referencia">
+                      Ref. <strong>{rel.referencia}</strong>
+                    </p>
+                  )}
+                  <span className="texto-link">
+                    Ver ficha <span aria-hidden="true">→</span>
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+    </section>
+  );
+}

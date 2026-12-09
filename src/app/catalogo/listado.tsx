@@ -14,6 +14,7 @@ const ilustracionesFamilia: Record<string, string> = {
 
 export async function Listado({ filtros, slug }: { filtros: Filtros; slug?: string }) {
   const q = typeof filtros.q === 'string' ? filtros.q.trim().slice(0, 100) : '';
+  const paginaInicial = Math.max(1, Math.floor(Number(typeof filtros.pagina === 'string' ? filtros.pagina : '1')) || 1);
   const familiaSolicitada = slug || (typeof filtros.categoria === 'string' ? filtros.categoria : '');
   const [familias, resultado] = await Promise.all([
     apiGet<Categoria[]>('/categorias'),
@@ -38,6 +39,7 @@ export async function Listado({ filtros, slug }: { filtros: Filtros; slug?: stri
           familias={familias.data}
           busquedaInicial={q}
           categoriaInicial={seleccion?.slug ?? ''}
+          paginaInicial={paginaInicial}
           vistaFamilia={vistaFamilia}
         />
       ) : (
